@@ -1,20 +1,41 @@
 {
-  "name": "contextshield",
+  "name": "@guilhermemoitinho/contextshield",
   "version": "1.0.0",
   "description": "Local-first MCP server + CLI that masks secrets and compresses context before it reaches any LLM",
   "type": "module",
   "bin": {
     "contextshield": "./dist/cli.js"
   },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/GuilhermeMoitinho/contextshield.git",
+    "directory": "packages/mcp"
+  },
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "dev": "tsx src/cli.ts",
     "test": "vitest run",
     "test:watch": "vitest",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "prepublishOnly": "npm run build && npm test"
   },
-  "keywords": ["mcp", "security", "context", "llm", "local-first"],
-  "author": "",
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "security",
+    "privacy",
+    "context",
+    "llm",
+    "local-first"
+  ],
+  "author": "GuilhermeMoitinho",
   "license": "MIT",
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.12.1",
