@@ -1,0 +1,29 @@
+{
+  "name": "contextshield",
+  "version": "1.0.0",
+  "description": "Local-first MCP server + CLI that masks secrets and compresses context before it reaches any LLM",
+  "type": "module",
+  "bin": {
+    "contextshield": "./dist/cli.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "tsx src/cli.ts",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit"
+  },
+  "keywords": ["mcp", "security", "context", "llm", "local-first"],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.1",
+    "picocolors": "^1.1.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsx": "^4.19.4",
+    "typescript": "^5.8.3",
+    "vitest": "^2.1.0"
+  }
+}
