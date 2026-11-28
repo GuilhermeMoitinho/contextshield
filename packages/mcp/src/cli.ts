@@ -3,17 +3,21 @@
 import pc from 'picocolors';
 import { runInit, runRemove, runStatus } from './installer/index.js';
 import { startMcpServer } from './mcp/server.js';
+import { runGuard, installGitHook, removeGitHook } from './guard/index.js';
 import type { TargetTool } from './installer/index.js';
 
 // ─── Arg parsing (no external deps) ───────────────────────────────────────
 
 function parseArgs(argv: string[]): {
   command: string;
+  subcommand?: string;
   targets: TargetTool[];
   isProject: boolean;
+  allFiles: boolean;
 } {
   const args = argv.slice(2);
   const command = args[0] ?? 'help';
+  const subcommand = args[1] && !args[1].startsWith('-') ? args[1] : undefined;
 
   const targetIdx = args.findIndex((a) => a === '--target' || a === '-t');
   let targets: TargetTool[] = ['all'];
@@ -23,8 +27,9 @@ function parseArgs(argv: string[]): {
   }
 
   const isProject = args.includes('--project') || args.includes('-p');
+  const allFiles = args.includes('--all') || args.includes('-a');
 
-  return { command, targets, isProject };
+  return { command, subcommand, targets, isProject, allFiles };
 }
 
 // ─── UI helpers ────────────────────────────────────────────────────────────
@@ -47,10 +52,13 @@ function printResults(results: Array<{ tool: string; success: boolean; message: 
 
 function printHelp(): void {
   console.log(pc.bold('  Uso:'));
-  console.log('    contextshield init     [--target agy|claude|cursor|all] [--project]');
-  console.log('    contextshield remove   [--target agy|claude|cursor|all] [--project]');
-  console.log('    contextshield status   [--project]');
-  console.log('    contextshield mcp      (stdio — usado pelos agentes, não chamar manualmente)');
+  console.log('    contextshield init          [--target agy|claude|cursor|all] [--project]');
+  console.log('    contextshield remove        [--target agy|claude|cursor|all] [--project]');
+  console.log('    contextshield status        [--project]');
+  console.log('    contextshield guard         [--all]  (verifica segredos antes do commit)');
+  console.log('    contextshield hook install  (instala pre-commit hook no Git atual)');
+  console.log('    contextshield hook remove   (remove o pre-commit hook do ContextShield)');
+  console.log('    contextshield mcp           (stdio — usado pelos agentes)');
   console.log('');
 }
 
@@ -97,10 +105,46 @@ async function cmdStatus(isProject: boolean): Promise<void> {
   console.log('');
 }
 
+async function cmdGuard(allFiles: boolean): Promise<void> {
+  const { scannedFiles, findings } = await runGuard(process.cwd(), allFiles);
+  if (findings.length === 0) {
+    console.log(pc.green(`✓ ContextShield Guard: ${scannedFiles} arquivo(s) verificado(s), nenhum segredo detectado.`));
+    return;
+  }
+
+  console.error('');
+  console.error(pc.bold(pc.red(`✖ ContextShield Guard bloqueou o commit: ${findings.length} possível(is) segredo(s) encontrado(s)!`)));
+  console.error('');
+  for (const f of findings) {
+    console.error(`  ${pc.yellow(`${f.file}:${f.line}`)}  ${pc.cyan(f.detectorId)}  ${pc.dim(`(${f.maskedPreview})`)}`);
+  }
+  console.error('');
+  console.error(pc.dim('  Remova os segredos, adicione ao .gitignore ou use "// contextshield:ignore" se for fixture de teste.'));
+  console.error('');
+  process.exit(1);
+}
+
+async function cmdHook(subcommand?: string): Promise<void> {
+  header();
+  if (subcommand === 'install') {
+    const res = await installGitHook(process.cwd());
+    console.log(res.success ? pc.green(`  ✓ ${res.message}\n`) : pc.red(`  ✖ ${res.message}\n`));
+    if (!res.success) process.exit(1);
+    return;
+  }
+  if (subcommand === 'remove') {
+    const res = await removeGitHook(process.cwd());
+    console.log(res.success ? pc.green(`  ✓ ${res.message}\n`) : pc.yellow(`  ⚠ ${res.message}\n`));
+    return;
+  }
+  console.log(pc.yellow('  Use: contextshield hook install | contextshield hook remove\n'));
+  process.exit(1);
+}
+
 // ─── Main ─────────────────────────────────────────────────────────────────
 
 async function main(): Promise<void> {
-  const { command, targets, isProject } = parseArgs(process.argv);
+  const { command, subcommand, targets, isProject, allFiles } = parseArgs(process.argv);
 
   switch (command) {
     case 'init':
@@ -113,8 +157,13 @@ async function main(): Promise<void> {
     case 'status':
       await cmdStatus(isProject);
       break;
+    case 'guard':
+      await cmdGuard(allFiles);
+      break;
+    case 'hook':
+      await cmdHook(subcommand);
+      break;
     case 'mcp':
-      // Stdio MCP server — no console output, communicates via stdin/stdout
       await startMcpServer();
       break;
     case 'help':
