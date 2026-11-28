@@ -1,32 +1,53 @@
-# React + TypeScript + Vite
+# ContextShield
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+[![npm version](https://img.shields.io/npm/v/contextshield-mcp?color=10b981&label=npm%20package)](https://www.npmjs.com/package/contextshield-mcp)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-Currently, two official plugins are available:
+**Local-First Context Compiler, Token Compressor, Reversible Anonymizer & Git Secret Guard** — built for developers who use AI (`agy`, Claude Code, Cursor, ChatGPT, Gemini) daily.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+> **100% Offline • Zero Telemetry** — Everything runs locally on your machine. No external HTTP calls, no cloud processing.
 
-## React Compiler
+---
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## 📦 npm Package (MCP Server + CLI)
 
-## Expanding the Oxlint configuration
+Published on npm as **[`contextshield-mcp`](https://www.npmjs.com/package/contextshield-mcp)**:
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm install -g contextshield-mcp
+contextshield init
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+### What `contextshield` does
+1. **MCP Server (`stdio`)** for `agy`, **Claude Code**, and **Cursor**:
+   - `read_safe_file(path, compress?)`: masks API keys, JWTs, `.env` secrets, connection strings, CPFs/CNPJs, emails, private IPs, and compresses log noise before sending context to the LLM.
+   - `run_safe_command(command, cwd?, timeoutMs?)`: runs local commands and masks/compresses `stdout`/`stderr`.
+   - `unmask_write(path, content)`: restores placeholders directly to disk without ever returning real secrets to the LLM.
+   - `list_masked_placeholders()`: shows active session placeholders with obfuscated previews.
+2. **Git Secret Guard (`pre-commit` hook)**:
+   - `contextshield hook install` — installs an idempotent `.git/hooks/pre-commit` hook that blocks commits containing secrets.
+   - `contextshield guard [--all]` — scans staged (or all tracked) files for leaked credentials.
+
+### CLI Commands
+
+```bash
+contextshield init          [--target agy|claude|cursor|all] [--project]
+contextshield remove        [--target agy|claude|cursor|all] [--project]
+contextshield status        [--project]
+contextshield hook install  # install pre-commit secret guard
+contextshield hook remove   # remove pre-commit secret guard
+contextshield guard         [--all]
+```
+
+---
+
+## 🌐 Web App (React + Vite + TypeScript)
+
+Run the browser UI locally:
+
+```bash
+npm install
+npm run dev
+```
+
+Open `http://localhost:5173` — includes Mask/Unmask tabs, token metrics, multi-block prompt compiler (Plain / XML / Markdown), custom blocklist terms, and localStorage presets.

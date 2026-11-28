@@ -1,6 +1,6 @@
 {
   "name": "contextshield-mcp",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Local-first MCP server + CLI that masks secrets and compresses context before it reaches any LLM",
   "type": "module",
   "bin": {
