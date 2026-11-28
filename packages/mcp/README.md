@@ -9,7 +9,7 @@
 ## Install
 
 ```bash
-npm install -g @guilhermemoitinho/contextshield
+npm install -g contextshield-mcp
 contextshield init
 ```
 
